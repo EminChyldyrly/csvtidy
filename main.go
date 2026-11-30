@@ -124,16 +124,24 @@ func cmdClean(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	rep := t.Clean()
 
 	var w io.Writer = stdout
+	var fileOut *os.File
 	if *out != "" {
 		f, err := os.Create(*out)
 		if err != nil {
 			fmt.Fprintln(stderr, "ошибка:", err)
 			return 1
 		}
-		defer f.Close()
+		fileOut = f
 		w = f
 	}
-	if err := t.Write(w, r); err != nil {
+	err := t.Write(w, r)
+	if fileOut != nil {
+		closeErr := fileOut.Close()
+		if err == nil {
+			err = closeErr
+		}
+	}
+	if err != nil {
 		fmt.Fprintln(stderr, "ошибка записи:", err)
 		return 1
 	}
